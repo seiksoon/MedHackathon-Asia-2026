@@ -1,12 +1,13 @@
 ---
-title: 'MedHackathon-Asia-2026 report: '
-title_short: 'BioHackEU23 #26: unknown chemical substances'
+title: 'MedHackathon-Asia-2026 report: HLA Pangenome Graph across Asian populations'
+title_short: 'HLA Pangenome Graph'
 tags:
   - Pangenome
   - HLA
   - PGGB
   - minigraph-cactus
   - pgr-tk
+  - MHPG
 authors:
   - name: First Author
     affiliation: 1
@@ -49,11 +50,11 @@ organizers. The above list also provides information on the YAML fields with inf
 The following fields need to be given:
 
 ```YAML
-biohackathon_name: "BioHackathon Europe 2023"
-biohackathon_url:   "https://biohackathon-europe.org/"
-biohackathon_location: "Barcelona, Spain, 2023"
-group: Project 26
-git_url: https://github.com/yourOrganization/your_report_repo
+biohackathon_name: "MedHackathon-Asia-2026"
+biohackathon_url:   "https://medhackathon.github.io/2026/"
+biohackathon_location: "Pasir Ris, Singapore"
+group: Group 2: Pangenome graphs and complex regions
+git_url: https://github.com/seiksoon/MedHackathon-Asia-2026/
 ```
 
 The [BioHackrXiv meeting pages](https://index.biohackrxiv.org/meetings) provide content to use for the first
