@@ -30,219 +30,94 @@ biohackathon_url:   "https://medhackathon.github.io/2026/"
 biohackathon_location: "Pasir Ris, Singapore, 2026"
 group: Project 26
 # URL to project git repo --- should contain the actual paper.md:
-git_url: https://github.com/biohackrxiv/publication-template
+git_url: https://github.com/seiksoon/MedHackathon-Asia-2026/
 # This is the short authors description that is used at the
 # bottom of the generated paper (typically the first two authors):
 authors_short: First Author \emph{et al.}
 ---
 
-
 # Introduction
 
-As part of the BioHackathon Europe 2023, we here report...
+The Major Histocompatibility Complex (MHC), encompassing the HLA genes on chromosome 6, is the most polymorphic region of the human genome, with tens of thousands of known alleles. A single linear reference genome represents this region poorly. During MedHackathon 2026 (30 July 2026), a collaboration was formed between partners in Singapore, India, China, Thailand and Japan to build and apply an HLA-region pangenome graph, working name **MHPG (MHC PanGenome)**. This report summarizes the discussion outcomes, the agreed technical approach, and the roadmap to the September 2026 BioHackathon.
 
-## Meeting information
+# Why start with the HLA region?
 
-If you want to submit a preprint to BioHackrXiv, first check if your meeting is registered. You can find a list
-of meetings [here](https://index.biohackrxiv.org/meetings). If your meeting is missing, please contact your meeting
-organizers. The above list also provides information on the YAML fields with information about the meeting.
+The HLA region was chosen as the stage-1 target because it combines extreme polymorphism with a clinically important, tractable structure:
 
-The following fields need to be given:
+- Class I loci: HLA-A, HLA-B, HLA-C
+- Class II loci: HLA-DRB1, HLA-DQB1, HLA-DPB1
+- Unlike KIR or LILR, HLA genes have **no copy-number variation** (fixed at two copies per genome), keeping a first-pass graph tractable.
+- Target resolution: 2-field to 4-field allele calls.
+- KIR, LILR, and other structurally complex, medically relevant loci are planned as later extensions once the HLA pipeline and region-graph recipe are validated.
+- Accurate, population-aware HLA typing underpins transplantation matching, pharmacogenomics, and disease association studies.
 
-```YAML
-biohackathon_name: "MedHackathon-Asia-2026"
-biohackathon_url:   "https://medhackathon.github.io/2026/"
-biohackathon_location: "Pasir Ris, Singapore"
-group: Group 2: Pangenome graphs and complex regions
-git_url: https://github.com/seiksoon/MedHackathon-Asia-2026/
-```
+# Data strategy
 
-The [BioHackrXiv meeting pages](https://index.biohackrxiv.org/meetings) provide content to use for the first
-three fields. The `git_url:` field must have the link to the GitHub repository with your preprint (draft).
+A two-stage data strategy separates open, redistributable data from restricted in-country data.
 
-## Author information
+## Stage 1: open data
 
-Information about the authors is given in the [YAML](https://en.wikipedia.org/wiki/YAML) format at the top of this template.
-For authors you provide their names, their affiliations. That is the minimum, but as BioHackrXiv is moving to a situation
-where more metadata is shared, and used by, for example, EuropePMC, adding additional information ie encouraged.
+Published T2T / long-read assemblies form the initial graph-building input: 6 genomes from the Human Pangenome Reference Consortium (2 Indian, 2 Chinese, 2 Malay), candidate cohorts from the Chinese Pangenome Consortium, 6 Thai genomes, and 10,000 Japanese genomes (JaSaPaGe), aggregated on the NIG supercomputer (Japan). Existing HLA sequence collections (~100,000 records, including exon-only entries) and cohorts such as CKB are also under consideration.
 
-BioHackathons is about hacking together, and the minimal number of authors for reports is two. This makes a minimal example
-look like this:
+## Stage 2: in-country data
 
-```yaml
-authors:
-  - name: First Author
-    affiliation: 1
-  - name: Last Author
-    affiliation: 2
-affiliations:
-  - name: First Affiliation
-    index: 1
-  - name: ELIXIR Europe
-    index: 2
-```
+Unpublished short- and long-read data (approximately 230 candidate samples from Singapore and 470 from China, under discussion) remain within each partner's jurisdiction and are never transferred.
 
-### Author identifiers
+# Pipeline
 
-Ideally, authors provide their [ORCID](https://orcid.org/) identifier. For affiliations, It is added with the `orcid:` field.
-So, and author record would look like this:
+The group agreed on a five-step pipeline to build a **region-specific** pangenome graph (rather than a whole-genome graph) and use it to call HLA alleles from sequencing reads:
 
-```yaml
-authors:
-  - name: First Author
-    affiliation: 1
-    orcid: 0000-0000-0000-0000
-```
+1. Collect published T2T / long-read assemblies from all partner countries onto the NIG cluster.
+2. Extract the chr6 MHC interval from every haplotype, using one agreed coordinate definition.
+3. Construct a region-specific pangenome graph (GFA) from the HLA haplotypes.
+4. Extract HLA / ALT / unmapped reads from BAM files to FASTQ, then map onto the graph (GAF).
+5. Derive HLA alleles from graph alignments and validate against HLA-typed ground truth.
 
-### Research Organization Registry identifiers
+The pipeline is first validated on a simple toy region so that pipeline bugs remain separable from the biological complexity of the MHC.
 
-Matching the author identifier, the affiliations can be further specified with the
-[Research Organization Registry](https://ror.org/) (ROR) identifier.
-For example, this is the affiliation identifier can be added with the `ror:` field:
+# Tools
 
-```yaml
-affiliations:
-  - name: ELIXIR Europe
-    ror: 044rwnt51
-    index: 2
-```
+Three graph builders are being run in parallel on identical input and evaluation criteria, deliberately deferring a commitment to any one tool:
 
-### Contributor Role Taxonomy
+- **PGGB** (vg-based, all-to-all): reference-free, symmetric graph construction, offering the best chance of representing divergent HLA haplotypes without reference bias.
+- **minigraph-cactus** (reference-guided): produces a coordinate-anchored graph and is the current de facto standard for HPRC-style releases.
+- **pgr-tk** (k-mer / MAP-graph): a lightweight, region-scale graph toolkit suited to complex, highly variable loci.
 
-A last feature since is minimal support for the Contributor Role Taxonomy (CRediT). You
-can specify the role of authors in writing the report with the `role:` field. However,
-the authors are responsible for selection the right terms from [CRediT](https://credit.niso.org/).
-An example looks like this:
+Supporting tools include `odgi` and PanGenome-TK for graph handling and visualization, with GFA as the shared exchange format across sites. The choice of reference backbone (CHM13, GRCh38, or an Asian sample-based backbone) is an open decision that determines coordinates and downstream interoperability.
 
-```yaml
-authors:
-  - name: First Author
-    affiliation: 1
-    orcid: 0000-0000-0000-0000
-    role: Conceptualization, Writing – review & editing
-```
+# Federated design
 
-### A full examples
+A core structural principle of MHPG is that **the graph travels, raw data does not**. Stage 1 is centralized: only public assemblies are aggregated and processed on the NIG supercomputer, requiring no IRB approval. Stage 2 is distributed: each site analyzes its private reads locally, under its own consent and legal framework, using an identical containerized pipeline; only allele calls and summary statistics are shared outward. Because Stage 1 depends only on public data, work can begin immediately — the critical dependency for Stage 2 is a reproducible, containerized pipeline distribution, not data transfer agreements.
 
-A full example then has this structure:
+# Multi-party private join demonstration
 
-```yaml
-authors:
-  - name: First Author
-    affiliation: 1
-    role: Writing – original draft
-  - name: Last Author
-    orcid: 0000-0000-0000-0000
-    affiliation: 2
-    role: Conceptualization, Writing – review & editing
-affiliations:
-  - name: First Affiliation
-    index: 1
-  - name: ELIXIR Europe
-    ror: 044rwnt51
-    index: 2
-```
+A live demonstration showed a multi-party private join over variant graphs, in which each party holds its own pangenome graph containing private information, and only variant information common to *every* party's dataset is revealed after the join — applied both to a general demo dataset and to the HLA-A region using variant data from five 1000 Genomes super-populations. The join protocol elects a Helper and a Receiver: each party hashes its keys and encrypts values with the receiver's public key; the Helper shuffles the encrypted rows without seeing keys or values; the Receiver groups rows representing the same hidden key; and values are revealed only when that key is present in every party's dataset [@mppj2025].
 
-# Formatting
+# Planned outputs
 
-This document use Markdown and you can look at [this tutorial](https://www.markdowntutorial.com/).
+The collaboration plans to report:
 
-## Subsection level 2
+1. **Benchmark**: graph-derived alleles vs. laboratory HLA typing, with precision and recall per locus and per tool.
+2. **Visualisation**: interpretable views of the HLA graph, including bubbles, haplotype paths, and per-locus structure.
+3. **Annotation**: gene and allele annotation carried onto graph nodes and paths, with population-specific diversity statistics.
+4. **Concordance**: allele and haplotype frequencies per population (2-field resolution) compared against published HLA frequency data.
 
-Please keep sections to a maximum of only two levels.
+Ground truth is drawn from existing HLA-typed samples, including 1000 Genomes samples with published typing. The publication target is the first HLA pangenome graph benchmarked across four Asian populations, compared head-to-head with existing typing methods and prior studies.
 
-## Tables
+# Roadmap to the September BioHackathon
 
-Tables can be added in the following way, though alternatives are possible:
+**August (prepare)** — owners: NIG plus one lead per country: agree the chr6 HLA region definition and reference backbone; inventory and download open assemblies to the NIG cluster; stand up compute accounts for every partner site; run the toy-region pipeline end to end; nominate one contact per country.
 
-```markdown
-Table: Note that table caption is automatically numbered and should be
-given before the table itself.
+**September (BioHackathon week)** — owners: all partners, on site: build HLA graphs with PGGB, minigraph-cactus, and pgr-tk; map public reads and call alleles; benchmark against HLA-typed samples; freeze the containerized release for Stage 2.
 
-| Header 1 | Header 2 |
-| -------- | -------- |
-| item 1 | item 2 |
-| item 3 | item 4 |
-```
+**Q4 (extend and write)** — owners: per-country leads and writing group: each site runs the pipeline on its own private data; pool allele calls and summary statistics; conduct population-specific diversity analysis; draft the manuscript.
 
-This gives:
+# Open questions
 
-Table: Note that table caption is automatically numbered and should be
-given before the table itself.
+Several decisions remain before September: the exact chr6 interval and reference backbone defining "the HLA region"; who receives NIG cluster accounts and how the pipeline is packaged for identical execution at each site; which specific cohorts India and China will contribute and whether Thailand formally joins; the composition of a population-balanced golden validation set from 1000 Genomes HLA-typed samples; whether to fold in the ~100,000 curated HLA sequence records (and how to handle exon-only entries); and how contributions will be credited, and whether the resulting graph is released as open, standalone software or an online server.
 
-| Header 1 | Header 2 |
-| -------- | -------- |
-| item 1 | item 2 |
-| item 3 | item 4 |
+# Acknowledgements
 
-## Figures
+We thank all participants of MedHackathon 2026 for the discussion summarized in this report.
 
-A figure is added with:
-
-```markdown
-![Caption for BioHackrXiv logo figure](./biohackrxiv.png)
-```
-
-This gives:
-
-![Caption for BioHackrXiv logo figure](./biohackrxiv.png)
-
-Figures can be scaled by adding the width or height to the Markdown like this:
-
-```markdown
-![Caption for BioHackrXiv logo figure](./biohackrxiv.png){ width=50px }
-```
-
-# Other main section on your manuscript level 1
-
-Lists can be added with:
-
-1. Item 1
-2. Item 2
-
-# Citation Typing Ontology annotation
-
-You can use [CiTO](http://purl.org/spar/cito/2018-02-12) annotations, as explained in [this BioHackathon Europe 2021 write up](https://raw.githubusercontent.com/biohackrxiv/bhxiv-metadata/main/doc/elixir_biohackathon2021/paper.md) and [this CiTO Pilot](https://www.biomedcentral.com/collections/cito).
-Using this template, you can cite an article and indicate _why_ you cite that article, for instance DisGeNET-RDF [@citesAsAuthority:Queralt2016].
-
-The syntax in Markdown is as follows: a single intention annotation looks like
-`[@usesMethodIn:Krewinkel2017]`; two or more intentions are separated
-with colons, like `[@extends:discusses:Nielsen2017Scholia]`. When you cite two
-different articles, you use this syntax: `[@citesAsDataSource:Ammar2022ETL; @citesAsDataSource:Arend2022BioHackEU22]`.
-
-Possible CiTO typing annotation include:
-
-* citesAsDataSource: when you point the reader to a source of data which may explain a claim
-* usesDataFrom: when you reuse somehow (and elaborate on) the data in the cited entity
-* usesMethodIn
-* citesAsAuthority
-* citesAsEvidence
-* citesAsPotentialSolution
-* citesAsRecommendedReading
-* citesAsRelated
-* citesAsSourceDocument
-* citesForInformation
-* confirms
-* documents
-* providesDataFor
-* obtainsSupportFrom
-* discusses
-* extends
-* agreesWith
-* disagreesWith
-* updates
-* citation: generic citation
-
-
-# Results
-
-
-# Discussion
-
-...
-
-## Acknowledgements
-
-...
-
-## References
+# References
