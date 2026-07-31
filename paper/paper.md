@@ -1,10 +1,12 @@
 ---
-title: 'BioHackEU23 report: Template for the very long title'
+title: 'MedHackathon-Asia-2026 report: '
 title_short: 'BioHackEU23 #26: unknown chemical substances'
 tags:
-  - cheminformatics
-  - PubChem
-  - unknown chemical substances
+  - Pangenome
+  - HLA
+  - PGGB
+  - minigraph-cactus
+  - pgr-tk
 authors:
   - name: First Author
     affiliation: 1
@@ -19,12 +21,12 @@ affiliations:
   - name: ELIXIR Europe
     ror: 044rwnt51
     index: 2
-date: 8 November 2023
+date: 31 July 2026
 cito-bibliography: paper.bib
 event: BH23EU
-biohackathon_name: "BioHackathon Europe 2023"
-biohackathon_url:   "https://biohackathon-europe.org/"
-biohackathon_location: "Barcelona, Spain, 2023"
+biohackathon_name: "MedHackathon-Asia-2026"
+biohackathon_url:   "https://medhackathon.github.io/2026/"
+biohackathon_location: "Pasir Ris, Singapore, 2026"
 group: Project 26
 # URL to project git repo --- should contain the actual paper.md:
 git_url: https://github.com/biohackrxiv/publication-template
